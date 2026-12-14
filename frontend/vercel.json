@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/((?!OneSignalSDKWorker.js).*)", "destination": "/index.html" }]
+}
