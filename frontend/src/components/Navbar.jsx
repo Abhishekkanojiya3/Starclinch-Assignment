@@ -20,13 +20,19 @@ export default function Navbar() {
   return (
     <header className="nav">
       <Link to="/" className="brand">🔔 NotifyHub</Link>
-      {user && (
+      {user ? (
         <nav>
           <NavLink to="/" end>Home</NavLink>
           {user.is_admin && <NavLink to="/admin" end>Notification Settings</NavLink>}
           {user.is_admin && <NavLink to="/admin/logs">Logs</NavLink>}
-          <span className="muted small">{user.email}</span>
+          <NavLink to="/help">Help</NavLink>
+          <span className="muted small hide-sm">{user.email}</span>
           <button className="btn btn-ghost" onClick={onLogout}>Log out</button>
+        </nav>
+      ) : (
+        <nav>
+          <NavLink to="/help">How it works</NavLink>
+          <NavLink to="/login">Log in</NavLink>
         </nav>
       )}
     </header>

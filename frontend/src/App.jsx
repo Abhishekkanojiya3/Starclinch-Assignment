@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { warmUp } from './api/client';
 import Navbar from './components/Navbar';
 import { useAuth } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
@@ -7,6 +9,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import HomePage from './pages/HomePage';
 import AdminPage from './pages/AdminPage';
 import LogsPage from './pages/LogsPage';
+import HelpPage from './pages/HelpPage';
 import { USE_MOCK } from './api';
 
 function Protected({ children, admin }) {
@@ -18,6 +21,8 @@ function Protected({ children, admin }) {
 }
 
 export default function App() {
+  useEffect(() => { if (!USE_MOCK) warmUp(); }, []);
+
   return (
     <>
       {USE_MOCK && (
@@ -30,6 +35,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/help" element={<HelpPage />} />
         <Route path="/" element={<Protected><HomePage /></Protected>} />
         <Route path="/admin" element={<Protected admin><AdminPage /></Protected>} />
         <Route path="/admin/logs" element={<Protected admin><LogsPage /></Protected>} />

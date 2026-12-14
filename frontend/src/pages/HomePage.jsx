@@ -138,11 +138,14 @@ export default function HomePage() {
           )}
           {!ONESIGNAL_ENABLED && <p className="hint">OneSignal app ID not set: using the plain browser API.</p>}
           {osInfo && (
-            <p className="hint mono wrap">
+            <details className="hint">
+              <summary>Push diagnostics</summary>
+              <p className="mono wrap">
               {osInfo.error
                 ? `OneSignal error: ${osInfo.error}`
                 : `OneSignal: permission ${osInfo.permission}, opted-in ${String(osInfo.optedIn)}, subscription ${osInfo.subscriptionId?.startsWith('local-') ? 'NOT CONFIRMED by OneSignal (' + osInfo.subscriptionId + ')' : osInfo.subscriptionId || 'none yet'}, linked to user ${osInfo.externalId || 'no'} | Chrome: service worker ${osInfo.sw}, push endpoint ${osInfo.push || 'n/a'}`}
-            </p>
+              </p>
+            </details>
           )}
         </section>
       </div>

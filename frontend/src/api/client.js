@@ -65,3 +65,8 @@ export async function request(method, path, body, { retry = true } = {}) {
   if (!res.ok) throw new ApiError(errorMessage(data, res.status), res.status, data);
   return data;
 }
+
+/** Wake the free Render instance early (it sleeps when idle), so login doesn't wait as long. */
+export function warmUp() {
+  fetch(`${BASE}/`, { method: 'GET' }).catch(() => {});
+}
