@@ -29,6 +29,7 @@ function TemplateCell({ trigger, channel, template, onCreate, onEdit, onToggle, 
         <Toggle checked={template.enabled} onChange={onToggle} disabled={busy} label={`${trigger.name} ${channel} on/off`} />
         <span className="small">{template.enabled ? 'On' : 'Off'}</span>
         {channel === 'whatsapp' && <StatusPill tone={WA_TONE[template.status] || 'neutral'}>{template.status}</StatusPill>}
+        {channel === 'whatsapp' && template.category && <StatusPill>{template.category}</StatusPill>}
       </div>
       <div className="cell-text" title={snippet(template)}>{snippet(template)}</div>
       {channel === 'whatsapp' && template.status === 'REJECTED' && template.rejected_reason && (
@@ -36,7 +37,7 @@ function TemplateCell({ trigger, channel, template, onCreate, onEdit, onToggle, 
       )}
       <div className="cell-actions">
         <button className="btn btn-sm" onClick={onEdit}>Edit</button>
-        <button className="btn btn-sm" onClick={onTest} disabled={busy || waNotReady} title={waNotReady ? 'Sync until Meta approves the template' : 'Send a test'}>Test</button>
+        <button className="btn btn-sm" onClick={onTest} disabled={busy} title={waNotReady ? 'Not approved yet: sends as plain text (needs a message from your phone to the test number in the last 24h)' : 'Send a test'}>Test</button>
         {channel === 'whatsapp' && (
           <button className="btn btn-sm" onClick={onSync} disabled={busy}>Sync</button>
         )}
@@ -92,6 +93,12 @@ function TestModal({ template, trigger, user, onClose }) {
             <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={template.channel === 'whatsapp' ? '+919876543210' : ''} />
             {template.channel === 'whatsapp' && !to && <span className="hint">Add your number on Home, or type it here.</span>}
           </label>
+        )}
+        {template.channel === 'whatsapp' && template.status !== 'APPROVED' && (
+          <div className="alert alert-error small">
+            Not approved by Meta yet, so this goes as <strong>plain text</strong>. WhatsApp only delivers it if this number
+            sent any message (e.g. "hi") to the test number in the last 24 hours.
+          </div>
         )}
         {result && <div className={`alert ${result.ok ? 'alert-success' : 'alert-error'}`}>{result.text}</div>}
         <div className="row-end">

@@ -238,7 +238,7 @@ def template_sync(request, pk):
         tpl.status, tpl.rejected_reason, tpl.meta_template_id = whatsapp.fetch_status(tpl)
     except ProviderError as e:
         return Response({'detail': str(e)}, status=400)
-    tpl.save(update_fields=['status', 'rejected_reason', 'meta_template_id', 'updated_at'])
+    tpl.save(update_fields=['status', 'rejected_reason', 'meta_template_id', 'category', 'updated_at'])
     return Response(TemplateSerializer(tpl).data)
 
 

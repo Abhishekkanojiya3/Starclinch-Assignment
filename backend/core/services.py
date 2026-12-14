@@ -1,5 +1,6 @@
 """Turns a fired trigger into deliveries on each enabled channel, and logs every attempt."""
 import logging
+import os
 import re
 import threading
 
@@ -42,6 +43,11 @@ def render_named(text, ctx):
     return re.sub(r'\{\{\s*([a-zA-Z_][\w.]*)\s*\}\}', lambda m: str(ctx.get(m.group(1), m.group(0))), text or '')
 
 
+def render_positional(text, mapping, ctx):
+    by_pos = {str(v.get('position')): v.get('source') for v in mapping or []}
+    return re.sub(r'\{\{\s*(\d+)\s*\}\}', lambda m: str(ctx.get(by_pos.get(m.group(1)), m.group(0))), text or '')
+
+
 def deliver(tpl, user, *, ctx=None, is_test=False, to=None):
     """Send one template to one user. Never raises; returns the DeliveryLog."""
     trigger = tpl.trigger
@@ -50,13 +56,19 @@ def deliver(tpl, user, *, ctx=None, is_test=False, to=None):
     try:
         if tpl.channel == 'whatsapp':
             entry.recipient = to or user.phone
-            if tpl.status != 'APPROVED':
-                raise ProviderError(f'Template is {tpl.status or "not submitted"}; Meta only sends APPROVED templates. Click Sync.')
             if not entry.recipient:
                 entry.status, entry.detail = 'skipped', 'User has no WhatsApp number'
-            else:
+            elif tpl.status == 'APPROVED':
                 entry.provider_id = whatsapp.send_template(tpl, entry.recipient, ctx)
                 entry.detail = f'WhatsApp template "{tpl.name}" sent'
+            elif os.getenv('WHATSAPP_TEXT_FALLBACK', 'true').lower() == 'true':
+                # Meta only lets businesses start chats with APPROVED templates, but plain text is allowed
+                # for 24h after the user last messaged the business number (customer-service window).
+                entry.provider_id = whatsapp.send_text(entry.recipient, render_positional(tpl.body, tpl.variables, ctx))
+                entry.detail = (f'Template is {tpl.status or "not submitted"} at Meta, so sent as plain text. '
+                                'Arrives only if this number messaged the WhatsApp test number in the last 24h.')
+            else:
+                raise ProviderError(f'Template is {tpl.status or "not submitted"}; Meta only sends APPROVED templates. Click Sync.')
         elif tpl.channel == 'email':
             entry.recipient = to or user.email
             subject = render_named(tpl.subject, ctx)

@@ -70,21 +70,31 @@ def delete_template(tpl):
 
 
 def fetch_status(tpl):
-    """Returns (status, rejected_reason, meta_id)."""
+    """Returns (status, rejected_reason, meta_id). Also copies Meta's (possibly re-assigned) category onto tpl."""
     if tpl.meta_template_id:
-        d = _call('GET', tpl.meta_template_id, params={'fields': 'status,rejected_reason,name'})
+        d = _call('GET', tpl.meta_template_id, params={'fields': 'status,rejected_reason,name,category'})
+        tpl.category = d.get('category') or tpl.category
         return d.get('status', ''), _reason(d), tpl.meta_template_id
     waba = env_required('WHATSAPP_BUSINESS_ACCOUNT_ID')
-    d = _call('GET', f'{waba}/message_templates', params={'name': tpl.name, 'fields': 'id,status,rejected_reason,language'})
+    d = _call('GET', f'{waba}/message_templates', params={'name': tpl.name, 'fields': 'id,status,rejected_reason,language,category'})
     for t in d.get('data', []):
         if t.get('language') == tpl.language:
+            tpl.category = t.get('category') or tpl.category
             return t.get('status', ''), _reason(t), t.get('id', '')
     raise ProviderError(f'Template "{tpl.name}" not found on Meta. Save it again to resubmit.')
 
 
+REASONS = {
+    'INCORRECT_CATEGORY': 'Meta thinks the category is wrong (moved to Marketing). Use wording about a specific account event.',
+    'INVALID_FORMAT': 'Invalid format: check variables and wording.',
+    'PROMOTIONAL': 'Promotional content is not allowed in this category.',
+    'ABUSIVE_CONTENT': 'Content flagged by Meta.',
+}
+
+
 def _reason(d):
     r = d.get('rejected_reason') or ''
-    return '' if r in ('NONE', 'null') else r
+    return '' if r in ('NONE', 'null') else REASONS.get(r, r)
 
 
 def send_template(tpl, to_phone, ctx):
@@ -100,6 +110,20 @@ def send_template(tpl, to_phone, ctx):
         }]
     data = _call('POST', f"{env_required('PHONE_NUMBER_ID')}/messages", json={
         'messaging_product': 'whatsapp', 'to': to, 'type': 'template', 'template': template,
+    })
+    msgs = data.get('messages') or [{}]
+    return msgs[0].get('id', '')
+
+
+def send_text(to_phone, body):
+    """Free-form text. Meta accepts it only inside the 24h customer-service window
+    (the user messaged the business number recently); outside it, Meta still returns 200
+    here and reports failure later (error 131047) via webhook."""
+    to = re.sub(r'\D', '', to_phone or '')
+    if not to:
+        raise ProviderError('No WhatsApp number')
+    data = _call('POST', f"{env_required('PHONE_NUMBER_ID')}/messages", json={
+        'messaging_product': 'whatsapp', 'to': to, 'type': 'text', 'text': {'body': body, 'preview_url': False},
     })
     msgs = data.get('messages') or [{}]
     return msgs[0].get('id', '')
