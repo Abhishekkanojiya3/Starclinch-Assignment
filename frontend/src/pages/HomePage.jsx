@@ -141,7 +141,7 @@ export default function HomePage() {
             <p className="hint mono wrap">
               {osInfo.error
                 ? `OneSignal error: ${osInfo.error}`
-                : `OneSignal: permission ${osInfo.permission}, opted-in ${String(osInfo.optedIn)}, subscription ${osInfo.subscriptionId || 'none yet'}, linked to user ${osInfo.externalId || 'no'}`}
+                : `OneSignal: permission ${osInfo.permission}, opted-in ${String(osInfo.optedIn)}, subscription ${osInfo.subscriptionId || 'none yet'}, linked to user ${osInfo.externalId || 'no'} | Chrome: service worker ${osInfo.sw}, push endpoint ${osInfo.push || 'n/a'}`}
             </p>
           )}
         </section>

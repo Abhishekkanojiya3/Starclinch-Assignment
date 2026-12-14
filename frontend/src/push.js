@@ -41,12 +41,21 @@ export async function subscribePush() {
     if (p !== 'granted') throw new Error('Notification permission was not granted');
     return 'browser-local';
   }
-  await OneSignal.Notifications.requestPermission();
+  if (OneSignal.Notifications.permissionNative !== 'granted') {
+    await withTimeout(OneSignal.Notifications.requestPermission(), 60000, 'permission prompt');
+  }
   if (OneSignal.Notifications.permissionNative === 'denied') throw new Error('Notifications are blocked for this site in browser settings.');
-  await OneSignal.User.PushSubscription.optIn();
+  await withTimeout(OneSignal.User.PushSubscription.optIn(), 15000, 'OneSignal opt-in').catch(() => {});
   // OneSignal creates the subscription on its server after opt-in; the id can take several seconds.
   const id = await waitForSubscriptionId(OneSignal, 20000);
   return id; // may be null: onSubscriptionId() saves it when it arrives
+}
+
+function withTimeout(promise, ms, what) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timed out`)), ms)),
+  ]);
 }
 
 function waitForSubscriptionId(OneSignal, timeoutMs) {
@@ -76,12 +85,32 @@ export function onSubscriptionId(cb) {
   return () => { cancelled = true; off(); };
 }
 
+/** What Chrome itself reports: is OneSignal's service worker installed, and did Chrome's push service give us an endpoint? */
+async function nativePushInfo() {
+  try {
+    if (!('serviceWorker' in navigator)) return { sw: 'unsupported' };
+    const regs = await navigator.serviceWorker.getRegistrations();
+    const reg = regs.find((r) => [r.active, r.waiting, r.installing].some((w) => w?.scriptURL.includes('OneSignalSDK')));
+    if (!reg) return { sw: regs.length ? `other workers only (${regs.length})` : 'not registered' };
+    const worker = reg.active || reg.waiting || reg.installing;
+    let push = 'none';
+    try {
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) push = new URL(sub.endpoint).host;
+    } catch (e) { push = `error: ${e.message}`; }
+    return { sw: worker.state, push };
+  } catch (e) {
+    return { sw: `error: ${e.message}` };
+  }
+}
+
 /** Snapshot of OneSignal's state in this browser, for the status line on Home. */
 export async function pushDebugInfo() {
   try {
     const OneSignal = await oneSignal();
     if (!OneSignal) return null;
     return {
+      ...(await nativePushInfo()),
       permission: OneSignal.Notifications.permissionNative,
       optedIn: OneSignal.User.PushSubscription.optedIn,
       subscriptionId: OneSignal.User.PushSubscription.id || null,
