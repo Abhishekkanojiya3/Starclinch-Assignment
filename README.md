@@ -82,7 +82,7 @@ Admins can add more triggers. The website fires them by key.
 
 | Variable | Purpose |
 |---|---|
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | admin account created on deploy |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | admin account; created on deploy, and the password is re-applied on every deploy |
 | `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL` | the Vercel URL |
 | `WHATSAPP_ACCESS_TOKEN`, `PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID` | Meta → WhatsApp → API Setup |
 | `EMAIL_PROVIDER=brevo`, `EMAIL_FROM`, `BREVO_API_KEY` | Brevo |

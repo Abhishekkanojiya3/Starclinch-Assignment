@@ -28,10 +28,13 @@ class Command(BaseCommand):
             return
         user = User.objects.filter(email__iexact=email).first()
         if user:
-            if not user.is_staff:
-                user.is_staff = user.is_superuser = True
-                user.save(update_fields=['is_staff', 'is_superuser'])
-            self.stdout.write(f'Admin exists: {email}')
+            # Render's ADMIN_PASSWORD is the source of truth: re-applied on every deploy.
+            user.is_staff = user.is_superuser = user.is_active = True
+            changed = not user.check_password(password)
+            if changed:
+                user.set_password(password)
+            user.save()
+            self.stdout.write(f'Admin exists: {email}' + (' (password updated from ADMIN_PASSWORD)' if changed else ''))
         else:
             User.objects.create_superuser(email=email, password=password, name=os.getenv('ADMIN_NAME', 'Admin'),
                                           phone=os.getenv('ADMIN_PHONE', ''))
