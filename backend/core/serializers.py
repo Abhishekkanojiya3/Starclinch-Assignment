@@ -25,6 +25,10 @@ class UserSerializer(serializers.ModelSerializer):
     def validate_phone(self, v):
         return clean_phone(v)
 
+    def validate_push_subscription_id(self, v):
+        # OneSignal's SDK uses temporary local-<uuid> ids until its server confirms the subscription.
+        return None if v and str(v).startswith('local-') else v
+
 
 class RegisterSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120)
@@ -70,7 +74,7 @@ class TemplateSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({'body': 'Body is required.'})
             positions = sorted({int(p) for p in re.findall(r'\{\{\s*(\d+)\s*\}\}', body)})
             if positions != list(range(1, len(positions) + 1)):
-                raise serializers.ValidationError({'body': 'Variables must be {{1}}, {{2}}, … in order.'})
+                raise serializers.ValidationError({'body': 'Variables must be {{1}}, {{2}}, â€¦ in order.'})
             if re.search(r'^[\W_]*\{\{\s*\d+\s*\}\}|\{\{\s*\d+\s*\}\}[\W_]*$', body):
                 raise serializers.ValidationError({'body': "Meta rejects templates that start or end with a variable. Add words before/after it."})
             mapped = {int(v.get('position', 0)): v.get('source') for v in (get('variables') or [])}

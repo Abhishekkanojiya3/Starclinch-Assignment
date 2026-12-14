@@ -5,6 +5,7 @@ const APP_ID = import.meta.env.VITE_ONESIGNAL_APP_ID;
 export const ONESIGNAL_ENABLED = Boolean(APP_ID);
 
 let ready;
+const isRealId = (id) => Boolean(id) && !String(id).startsWith('local-');
 function oneSignal() {
   if (!ONESIGNAL_ENABLED) return Promise.resolve(null);
   if (ready) return ready;
@@ -60,12 +61,12 @@ function withTimeout(promise, ms, what) {
 
 function waitForSubscriptionId(OneSignal, timeoutMs) {
   const sub = OneSignal.User.PushSubscription;
-  if (sub.id && sub.optedIn) return Promise.resolve(sub.id);
+  if (isRealId(sub.id) && sub.optedIn) return Promise.resolve(sub.id);
   return new Promise((resolve) => {
-    const done = (id) => { clearTimeout(timer); clearInterval(poll); sub.removeEventListener('change', onChange); resolve(id || null); };
-    const onChange = (e) => { if (e?.current?.id && e.current.optedIn !== false) done(e.current.id); };
+    const done = (id) => { clearTimeout(timer); clearInterval(poll); sub.removeEventListener('change', onChange); resolve(isRealId(id) ? id : null); };
+    const onChange = (e) => { if (isRealId(e?.current?.id) && e.current.optedIn !== false) done(e.current.id); };
     sub.addEventListener('change', onChange);
-    const poll = setInterval(() => { if (sub.id && sub.optedIn) done(sub.id); }, 500);
+    const poll = setInterval(() => { if (isRealId(sub.id) && sub.optedIn) done(sub.id); }, 500);
     const timer = setTimeout(() => done(sub.id), timeoutMs);
   });
 }
@@ -77,8 +78,8 @@ export function onSubscriptionId(cb) {
   oneSignal().then((OneSignal) => {
     if (!OneSignal || cancelled) return;
     const sub = OneSignal.User.PushSubscription;
-    if (sub.id && sub.optedIn) cb(sub.id);
-    const onChange = (e) => { if (e?.current?.id && e.current.optedIn) cb(e.current.id); };
+    if (isRealId(sub.id) && sub.optedIn) cb(sub.id);
+    const onChange = (e) => { if (isRealId(e?.current?.id) && e.current.optedIn) cb(e.current.id); };
     sub.addEventListener('change', onChange);
     off = () => sub.removeEventListener('change', onChange);
   }).catch(() => {});

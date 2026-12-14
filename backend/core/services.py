@@ -74,7 +74,8 @@ def deliver(tpl, user, *, ctx=None, is_test=False, to=None):
                     entry.provider_id = webpush.send_push(*args, external_id=user.pk)
                 except ProviderError:
                     # Browser subscribed but not yet linked to our user id: fall back to the saved subscription.
-                    if not user.push_subscription_id or user.push_subscription_id == 'browser-local':
+                    sid = user.push_subscription_id or ''
+                    if not sid or sid == 'browser-local' or sid.startswith('local-'):
                         raise
                     entry.recipient = user.push_subscription_id
                     entry.provider_id = webpush.send_push(*args, subscription_id=user.push_subscription_id)

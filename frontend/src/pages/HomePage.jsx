@@ -98,7 +98,7 @@ export default function HomePage() {
     }
   };
 
-  const pushOn = perm === 'granted' && user.push_subscription_id;
+  const pushOn = perm === 'granted' && user.push_subscription_id && !user.push_subscription_id.startsWith('local-');
 
   return (
     <div className="page">
@@ -141,7 +141,7 @@ export default function HomePage() {
             <p className="hint mono wrap">
               {osInfo.error
                 ? `OneSignal error: ${osInfo.error}`
-                : `OneSignal: permission ${osInfo.permission}, opted-in ${String(osInfo.optedIn)}, subscription ${osInfo.subscriptionId || 'none yet'}, linked to user ${osInfo.externalId || 'no'} | Chrome: service worker ${osInfo.sw}, push endpoint ${osInfo.push || 'n/a'}`}
+                : `OneSignal: permission ${osInfo.permission}, opted-in ${String(osInfo.optedIn)}, subscription ${osInfo.subscriptionId?.startsWith('local-') ? 'NOT CONFIRMED by OneSignal (' + osInfo.subscriptionId + ')' : osInfo.subscriptionId || 'none yet'}, linked to user ${osInfo.externalId || 'no'} | Chrome: service worker ${osInfo.sw}, push endpoint ${osInfo.push || 'n/a'}`}
             </p>
           )}
         </section>
