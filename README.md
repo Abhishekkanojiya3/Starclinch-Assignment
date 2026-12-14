@@ -17,10 +17,10 @@ An admin manages every notification from **one table** on the website: rows are 
 
 | Who | How |
 |---|---|
-| **Admin** | Email + password set as `ADMIN_EMAIL` / `ADMIN_PASSWORD` on Render (created automatically on deploy). **Reviewer credentials: _shared privately_.** After login you land on **Notification Settings**. |
+| **Admin (demo)** | **Email `dev@gmail.com` · Password `dev@1234`**. They are pre-filled on the live login page: just click **Log in**. You land on **Notification Settings**. |
 | **Normal user** | Click **Create account** on the login page. Users see the website side (Home) only. |
 
-To show demo admin credentials on the login page (with a *Fill in* button), set `VITE_DEMO_ADMIN_EMAIL` and `VITE_DEMO_ADMIN_PASSWORD` on Vercel. Use a dedicated demo account, because these values become public.
+The demo credentials come from `frontend/.env.production` (`VITE_DEMO_ADMIN_EMAIL` / `VITE_DEMO_ADMIN_PASSWORD`, production builds only). The admin account itself is `ADMIN_EMAIL` / `ADMIN_PASSWORD` on Render. To hide the demo login, empty those two values and redeploy.
 
 ## How to use it (5 minutes)
 

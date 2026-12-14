@@ -11,7 +11,7 @@ export default function LoginPage() {
   const { user, login } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ email: DEMO.email, password: DEMO.password }); // pre-filled when demo creds are set
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [slow, setSlow] = useState(false);
