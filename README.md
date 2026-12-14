@@ -7,7 +7,7 @@ An admin manages every notification from **one table** on the website: rows are 
 | **Website + admin panel** (React, Vercel) | https://starclinch-assignment-pearl.vercel.app |
 | **API** (Django, Render) | https://notify-api-qnck.onrender.com |
 | **In-app guide** | https://starclinch-assignment-pearl.vercel.app/help |
-| **Walkthrough video** | _add link_ |
+| **Walkthrough video** | https://drive.google.com/file/d/1rXgNfP4o-OZgVGBum9Ap-ltz41WQUMCr/view?usp=sharing |
 
 > The API runs on Render's free plan and sleeps when idle. **The first request after a break can take up to a minute**; the login page says so while it waits.
 
