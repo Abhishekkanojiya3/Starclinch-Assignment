@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { DEFAULT_VARIABLES } from '../api/render';
 import { useAuth } from '../context/AuthContext';
@@ -46,7 +47,9 @@ function TemplateCell({ trigger, channel, template, onCreate, onEdit, onToggle, 
 
 function TestModal({ template, trigger, user, onClose }) {
   const toast = useToast();
-  const defaults = { whatsapp: user.phone || '', email: user.email, webpush: user.push_subscription_id || '' };
+  // Web Push: empty = backend targets all of this admin's subscribed browsers (OneSignal external_id).
+  const defaults = { whatsapp: user.phone || '', email: user.email, webpush: '' };
+  const isPush = template.channel === 'webpush';
   const [to, setTo] = useState(defaults[template.channel]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -70,10 +73,26 @@ function TestModal({ template, trigger, user, onClose }) {
     <Modal title={`Test send · ${trigger.name}`} onClose={onClose}>
       <form className="stack" onSubmit={send}>
         <p className="small muted"><ChannelIcon channel={template.channel} /> Sends this template with your profile as sample data.</p>
-        <label>{label}
-          <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={template.channel === 'whatsapp' ? '+919876543210' : ''} />
-          {template.channel === 'webpush' && !to && <span className="hint">Empty = send to your own subscribed browsers (enable notifications on Home first).</span>}
-        </label>
+        {isPush ? (
+          <>
+            {user.push_subscription_id ? (
+              <div className="alert alert-success">Will pop up in the browser(s) where you clicked <strong>Enable notifications</strong>.</div>
+            ) : (
+              <div className="alert alert-error">
+                You haven't enabled notifications yet. Go to <Link to="/" onClick={onClose}>Home</Link> → <strong>Enable notifications</strong> → Allow, then come back and test.
+              </div>
+            )}
+            <details>
+              <summary className="small muted">Advanced: send to a specific OneSignal subscription ID</summary>
+              <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Leave empty to use your own browsers" />
+            </details>
+          </>
+        ) : (
+          <label>{label}
+            <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={template.channel === 'whatsapp' ? '+919876543210' : ''} />
+            {template.channel === 'whatsapp' && !to && <span className="hint">Add your number on Home, or type it here.</span>}
+          </label>
+        )}
         {result && <div className={`alert ${result.ok ? 'alert-success' : 'alert-error'}`}>{result.text}</div>}
         <div className="row-end">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Close</button>

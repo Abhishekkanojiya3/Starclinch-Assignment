@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { ONESIGNAL_ENABLED, pushPermission, subscribePush } from '../push';
+import { ONESIGNAL_ENABLED, linkPushUser, pushPermission, subscribePush } from '../push';
 import { ChannelIcon, StatusPill } from '../components/bits';
 
 // Triggers that real site actions already fire; the rest get a "simulate" button.
@@ -44,6 +44,7 @@ export default function HomePage() {
     setSubscribing(true);
     try {
       const id = await subscribePush();
+      await linkPushUser(user); // tie this browser to our user id (OneSignal external_id)
       setUser(await api.updateMe({ push_subscription_id: id }));
       toast('Browser notifications enabled', 'success');
     } catch (err) {
