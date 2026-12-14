@@ -8,7 +8,7 @@ const CHANNEL_TITLE = { whatsapp: 'WhatsApp', email: 'Email', webpush: 'Web Push
 function blank(channel, trigger) {
   const base = { trigger: trigger.id, channel, enabled: true };
   if (channel === 'whatsapp') {
-    return { ...base, name: `${trigger.key}_alert`, language: 'en_US', category: 'UTILITY', body: 'Hi {{1}}, welcome back!', variables: [{ position: 1, source: 'name' }] };
+    return { ...base, name: `${trigger.key}_alert`, language: 'en_US', category: 'MARKETING', body: 'Hi {{1}}, welcome back!', variables: [{ position: 1, source: 'name' }] };
   }
   if (channel === 'email') return { ...base, subject: '', body: '<p>Hi {{name}},</p>\n<p></p>' };
   return { ...base, title: '', body: '', url: '{{site_url}}', platforms: { web: true, ios: false, android: false } };
@@ -108,10 +108,10 @@ export default function TemplateEditor({ trigger, channel, template, variables, 
                 <label>Template name<input {...fieldProps('name')} placeholder="login_alert" /></label>
                 <label>Category
                   <select {...fieldProps('category')}>
-                    <option value="UTILITY">Utility</option>
                     <option value="MARKETING">Marketing</option>
-                    <option value="AUTHENTICATION">Authentication</option>
+                    <option value="UTILITY">Utility</option>
                   </select>
+                  <span className="hint">Meta rejects Utility unless it is a clear transaction update; Marketing is approved more reliably.</span>
                 </label>
                 <label>Language
                   <select {...fieldProps('language')}>{LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
