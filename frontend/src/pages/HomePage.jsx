@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { ONESIGNAL_ENABLED, linkPushUser, pushPermission, subscribePush } from '../push';
+import { ONESIGNAL_ENABLED, linkPushUser, onSubscriptionId, pushDebugInfo, pushPermission, subscribePush } from '../push';
 import { ChannelIcon, StatusPill } from '../components/bits';
 
 // Triggers that real site actions already fire; the rest get a "simulate" button.
@@ -22,10 +22,32 @@ export default function HomePage() {
   const [triggers, setTriggers] = useState([]);
   const [lastRun, setLastRun] = useState(null);
   const [firing, setFiring] = useState('');
+  const [osInfo, setOsInfo] = useState(null);
+  const savedId = useRef(user.push_subscription_id);
 
   useEffect(() => {
     api.listEventTriggers().then(setTriggers).catch((e) => toast(e.message, 'error'));
   }, [toast]);
+
+  const refreshOsInfo = () => { if (ONESIGNAL_ENABLED) pushDebugInfo().then(setOsInfo); };
+
+  // OneSignal may hand out the subscription id seconds (or a reload) after "Allow": save it whenever it shows up.
+  useEffect(() => {
+    refreshOsInfo();
+    return onSubscriptionId(async (id) => {
+      refreshOsInfo();
+      if (id === savedId.current) return;
+      savedId.current = id;
+      try {
+        await linkPushUser(user);
+        setUser(await api.updateMe({ push_subscription_id: id }));
+        setPerm(pushPermission());
+        toast('Browser notifications enabled', 'success');
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const savePhone = async (e) => {
     e.preventDefault();
@@ -45,13 +67,21 @@ export default function HomePage() {
     try {
       const id = await subscribePush();
       await linkPushUser(user); // tie this browser to our user id (OneSignal external_id)
-      setUser(await api.updateMe({ push_subscription_id: id }));
-      toast('Browser notifications enabled', 'success');
+      if (id) {
+        if (id !== savedId.current) {
+          savedId.current = id;
+          setUser(await api.updateMe({ push_subscription_id: id }));
+        }
+        toast('Browser notifications enabled', 'success');
+      } else {
+        toast('Permission granted. OneSignal is still registering this browser; it will save automatically. Reload in a few seconds if it doesn\'t.', 'info');
+      }
     } catch (err) {
       toast(err.message, 'error');
     } finally {
       setPerm(pushPermission());
       setSubscribing(false);
+      refreshOsInfo();
     }
   };
 
@@ -107,6 +137,13 @@ export default function HomePage() {
             </button>
           )}
           {!ONESIGNAL_ENABLED && <p className="hint">OneSignal app ID not set: using the plain browser API.</p>}
+          {osInfo && (
+            <p className="hint mono wrap">
+              {osInfo.error
+                ? `OneSignal error: ${osInfo.error}`
+                : `OneSignal: permission ${osInfo.permission}, opted-in ${String(osInfo.optedIn)}, subscription ${osInfo.subscriptionId || 'none yet'}, linked to user ${osInfo.externalId || 'no'}`}
+            </p>
+          )}
         </section>
       </div>
 

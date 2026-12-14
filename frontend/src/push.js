@@ -42,14 +42,55 @@ export async function subscribePush() {
     return 'browser-local';
   }
   await OneSignal.Notifications.requestPermission();
+  if (OneSignal.Notifications.permissionNative === 'denied') throw new Error('Notifications are blocked for this site in browser settings.');
   await OneSignal.User.PushSubscription.optIn();
-  // The id can arrive a moment after opt-in.
-  for (let i = 0; i < 20 && !OneSignal.User.PushSubscription.id; i++) {
-    await new Promise((r) => setTimeout(r, 250));
+  // OneSignal creates the subscription on its server after opt-in; the id can take several seconds.
+  const id = await waitForSubscriptionId(OneSignal, 20000);
+  return id; // may be null: onSubscriptionId() saves it when it arrives
+}
+
+function waitForSubscriptionId(OneSignal, timeoutMs) {
+  const sub = OneSignal.User.PushSubscription;
+  if (sub.id && sub.optedIn) return Promise.resolve(sub.id);
+  return new Promise((resolve) => {
+    const done = (id) => { clearTimeout(timer); clearInterval(poll); sub.removeEventListener('change', onChange); resolve(id || null); };
+    const onChange = (e) => { if (e?.current?.id && e.current.optedIn !== false) done(e.current.id); };
+    sub.addEventListener('change', onChange);
+    const poll = setInterval(() => { if (sub.id && sub.optedIn) done(sub.id); }, 500);
+    const timer = setTimeout(() => done(sub.id), timeoutMs);
+  });
+}
+
+/** Calls cb(id) whenever this browser gets (or already has) an opted-in subscription id. Returns unsubscribe fn. */
+export function onSubscriptionId(cb) {
+  let off = () => {};
+  let cancelled = false;
+  oneSignal().then((OneSignal) => {
+    if (!OneSignal || cancelled) return;
+    const sub = OneSignal.User.PushSubscription;
+    if (sub.id && sub.optedIn) cb(sub.id);
+    const onChange = (e) => { if (e?.current?.id && e.current.optedIn) cb(e.current.id); };
+    sub.addEventListener('change', onChange);
+    off = () => sub.removeEventListener('change', onChange);
+  }).catch(() => {});
+  return () => { cancelled = true; off(); };
+}
+
+/** Snapshot of OneSignal's state in this browser, for the status line on Home. */
+export async function pushDebugInfo() {
+  try {
+    const OneSignal = await oneSignal();
+    if (!OneSignal) return null;
+    return {
+      permission: OneSignal.Notifications.permissionNative,
+      optedIn: OneSignal.User.PushSubscription.optedIn,
+      subscriptionId: OneSignal.User.PushSubscription.id || null,
+      onesignalId: OneSignal.User.onesignalId || null,
+      externalId: OneSignal.User.externalId || null,
+    };
+  } catch (e) {
+    return { error: e.message };
   }
-  const id = OneSignal.User.PushSubscription.id;
-  if (!id) throw new Error('Subscribed, but OneSignal did not return a subscription id yet. Try again.');
-  return id;
 }
 
 /** Tie this browser to our user id (OneSignal external_id) so the backend can target the user. */
