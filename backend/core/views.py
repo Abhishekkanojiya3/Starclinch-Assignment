@@ -165,9 +165,25 @@ def _submit_to_meta(tpl):
     try:
         tpl.meta_template_id, tpl.status = whatsapp.create_template(tpl, services.EXAMPLES)
     except ProviderError as e:
-        if 'already exists' not in str(e).lower() and 'same name' not in str(e).lower():
+        msg = str(e).lower()
+        if not any(s in msg for s in ('already exists', 'same name', 'already', 'content for this template')):
             raise
-        tpl.status, tpl.rejected_reason, tpl.meta_template_id = whatsapp.fetch_status(tpl)
+        existing = whatsapp.find_by_name(tpl)
+        if not existing:
+            raise
+        tpl.meta_template_id = existing['id']
+        tpl.category = existing.get('category') or tpl.category
+        if whatsapp.body_of(existing) == tpl.body:
+            tpl.status, tpl.rejected_reason = existing.get('status', 'PENDING'), ''
+        else:
+            # Same name, different text: update the existing Meta template instead of creating one.
+            try:
+                whatsapp.edit_template(tpl, services.EXAMPLES)
+            except ProviderError as edit_err:
+                raise ProviderError(
+                    f'"{tpl.name}" already exists on Meta with different text and Meta refused the edit '
+                    f'({edit_err}). Use a new template name, e.g. {tpl.name}_v2.') from edit_err
+            tpl.status, tpl.rejected_reason = 'PENDING', ''
     tpl.rejected_reason = tpl.rejected_reason or ''
 
 

@@ -55,10 +55,8 @@ def create_template(tpl, examples):
 
 def edit_template(tpl, examples):
     """Edit body of an existing Meta template (name/language can't change on Meta)."""
-    payload = {'components': [_body_component(tpl, examples)]}
-    if tpl.category:
-        payload['category'] = tpl.category
-    _call('POST', tpl.meta_template_id, json=payload)
+    # Category is not sent: Meta refuses category changes on approved templates (and may have re-categorised it).
+    _call('POST', tpl.meta_template_id, json={'components': [_body_component(tpl, examples)]})
 
 
 def delete_template(tpl):
@@ -127,3 +125,14 @@ def send_text(to_phone, body):
     })
     msgs = data.get('messages') or [{}]
     return msgs[0].get('id', '')
+
+
+def find_by_name(tpl):
+    """The Meta template with this name + language, or None."""
+    waba = env_required('WHATSAPP_BUSINESS_ACCOUNT_ID')
+    d = _call('GET', f'{waba}/message_templates', params={'name': tpl.name, 'fields': 'id,name,status,category,language,components'})
+    return next((t for t in d.get('data', []) if t.get('name') == tpl.name and t.get('language') == tpl.language), None)
+
+
+def body_of(meta_template):
+    return next((c.get('text', '') for c in meta_template.get('components', []) if c.get('type') == 'BODY'), '')
