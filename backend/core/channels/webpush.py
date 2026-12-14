@@ -6,6 +6,11 @@ from . import ProviderError, env_required
 TIMEOUT = 15
 
 
+def external_id_for(user_pk):
+    """OneSignal blocks trivial external ids like "1"; must match pushExternalId() in frontend/src/push.js."""
+    return f'notifyhub-user-{user_pk}'
+
+
 def send_push(title, body, url, *, external_id=None, subscription_id=None):
     if not external_id and not subscription_id:
         raise ProviderError('User has no browser subscription. Enable notifications on the Home page.')
@@ -23,7 +28,7 @@ def send_push(title, body, url, *, external_id=None, subscription_id=None):
     if subscription_id:
         payload['include_subscription_ids'] = [subscription_id]
     else:
-        payload['include_aliases'] = {'external_id': [str(external_id)]}
+        payload['include_aliases'] = {'external_id': [external_id_for(external_id)]}
     try:
         r = requests.post('https://api.onesignal.com/notifications', json=payload, timeout=TIMEOUT,
                           headers={'Authorization': f'{scheme} {key}', 'Content-Type': 'application/json'})

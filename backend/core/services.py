@@ -68,7 +68,7 @@ def deliver(tpl, user, *, ctx=None, is_test=False, to=None):
                 entry.recipient = to
                 entry.provider_id = webpush.send_push(title, render_named(tpl.body, ctx), render_named(tpl.url, ctx), subscription_id=to)
             else:
-                entry.recipient = f'user:{user.pk}'
+                entry.recipient = webpush.external_id_for(user.pk)
                 args = (title, render_named(tpl.body, ctx), render_named(tpl.url, ctx))
                 try:
                     entry.provider_id = webpush.send_push(*args, external_id=user.pk)

@@ -103,4 +103,4 @@ Variables available for mapping: `name, email, phone, trigger_name, time, site_u
 
 Sending rule: a trigger sends on a channel only if the trigger is active, a template exists, the template is `enabled`, and for WhatsApp the status is `APPROVED`.
 
-Web Push targeting: the frontend calls `OneSignal.login(String(user.id))`, so the backend can send with `include_aliases: {"external_id": ["<user.id>"]}`, `target_channel: "push"`. It also stores `push_subscription_id` on the user (used for admin test sends).
+Web Push targeting: the frontend calls `OneSignal.login("notifyhub-user-<id>")` (OneSignal blocks bare ids like `1`), so the backend can send with `include_aliases: {"external_id": ["notifyhub-user-<id>"]}`, `target_channel: "push"`. It also stores `push_subscription_id` on the user (used for admin test sends).

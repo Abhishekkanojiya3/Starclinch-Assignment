@@ -123,11 +123,14 @@ export async function pushDebugInfo() {
   }
 }
 
+/** OneSignal blocks trivial external ids such as "1", so namespace ours. Must match backend core/channels/webpush.py. */
+export const pushExternalId = (userId) => `notifyhub-user-${userId}`;
+
 /** Tie this browser to our user id (OneSignal external_id) so the backend can target the user. */
 export async function linkPushUser(user) {
   try {
     const OneSignal = await oneSignal();
-    if (OneSignal && user?.id) await OneSignal.login(String(user.id));
+    if (OneSignal && user?.id) await OneSignal.login(pushExternalId(user.id));
   } catch { /* push is optional */ }
 }
 
